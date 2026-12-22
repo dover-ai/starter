@@ -35,6 +35,22 @@ class Settings(BaseSettings):
     # CORS: список источников через запятую, пусто — запросы с других origin запрещены.
     cors_origins: str = ""
 
+    # Поддержка (support-kit, см. docs/SUPPORT.md). Выключена, пока продукт не подключён.
+    support_enabled: bool = False
+    # Код продукта по конвенции студии (UPPER-CASE); версия и commit подставляются при сборке.
+    support_product_code: str = Field(default="STARTER", pattern=r"^[A-Z][A-Z0-9-]{1,23}$")
+    support_product_version: str = "0.1.0"
+    support_commit: str = ""
+    # Хаб поддержки. Пусто — обращения только пишутся в лог без содержимого (локальная разработка).
+    support_hub_url: str = ""
+    support_hub_key: str = ""
+    support_hub_timeout_seconds: float = 5.0
+    # Лимит обращений с одного адреса: не больше N за окно в секундах.
+    support_rate_limit: int = 5
+    support_rate_window_seconds: int = 600
+    # Версия политики данных, на которую пользователь даёт согласие.
+    support_policy_version: str = "1.0"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

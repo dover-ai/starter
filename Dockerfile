@@ -8,7 +8,7 @@ COPY pyproject.toml ./
 RUN pip install --no-cache-dir --prefix=/install \
     "fastapi>=0.115" "uvicorn[standard]>=0.30" "sqlalchemy>=2.0" "psycopg[binary]>=3.2" \
     "pydantic>=2.9" "pydantic-settings>=2.5" "pyjwt>=2.9" "bcrypt>=4.2" \
-    "python-multipart>=0.0.12" "email-validator>=2.0"
+    "python-multipart>=0.0.12" "httpx>=0.27" "email-validator>=2.0"
 
 
 FROM python:3.12-slim

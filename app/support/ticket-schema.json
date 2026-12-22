@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doverai.ru/schemas/support/ticket-intake-1.0.json",
+  "title": "Обращение в поддержку продукта DoverAI",
+  "description": "Контракт обращения между продуктом и хабом поддержки, версия 1.0. Поля с пометкой [ПДн] — персональные данные: в логи продукта они не пишутся.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "intake"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "ticket_id": {
+      "description": "Присваивает хаб при приёме; продукт не заполняет.",
+      "type": "string",
+      "pattern": "^[A-Z0-9-]{2,24}-[0-9]{1,8}$"
+    },
+    "intake": {
+      "$ref": "#/$defs/intake"
+    }
+  },
+  "$defs": {
+    "intake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "channel",
+        "kind_by_user",
+        "text",
+        "consent",
+        "received_at"
+      ],
+      "properties": {
+        "product": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "version",
+            "environment"
+          ],
+          "properties": {
+            "code": {
+              "description": "Код проекта по NAMING.md (UPPER-CASE).",
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9-]{1,23}$"
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{7,40}$"
+            },
+            "environment": {
+              "enum": [
+                "prod",
+                "stage",
+                "dev"
+              ]
+            }
+          }
+        },
+        "channel": {
+          "enum": [
+            "widget",
+            "email",
+            "telegram"
+          ]
+        },
+        "kind_by_user": {
+          "description": "Что выбрал пользователь.",
+          "enum": [
+            "bug",
+            "idea",
+            "question",
+            "other"
+          ]
+        },
+        "text": {
+          "description": "[ПДн] Свободный текст пользователя. Недоверенный ввод.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "page_url": {
+          "description": "Только схема и хост страницы: путь и параметры отрезает support-kit, в них бывают токены.",
+          "type": "string",
+          "format": "uri",
+          "maxLength": 500
+        },
+        "user_agent": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "locale": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "user": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anon_id": {
+              "description": "Псевдоним пользователя в продукте (не email и не логин).",
+              "type": "string",
+              "maxLength": 64
+            },
+            "email": {
+              "description": "[ПДн] Для ответа.",
+              "type": "string",
+              "format": "email",
+              "maxLength": 254
+            },
+            "name": {
+              "description": "[ПДн]",
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "errors": {
+              "description": "Последние ошибки клиента. Может содержать ПДн — проходит очистку вместе с text.",
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "source": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            },
+            "monitoring_event_id": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "screenshot_attachment_id": {
+              "description": "[ПДн] Ссылка на вложение в хабе; только при consent.screenshot = true.",
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        },
+        "consent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pd_processing",
+            "policy_version",
+            "given_at"
+          ],
+          "properties": {
+            "pd_processing": {
+              "const": true
+            },
+            "screenshot": {
+              "type": "boolean",
+              "default": false
+            },
+            "policy_version": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "given_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "received_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

@@ -20,9 +20,21 @@ services:
     environment:
       # Секреты берутся из окружения или .env — в образ они не попадают.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-app}
-      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY обязателен — сгенерируйте: openssl rand -hex 32}
+      SECRET_KEY: "${SECRET_KEY:?SECRET_KEY обязателен — сгенерируйте: openssl rand -hex 32}"
       ENVIRONMENT: ${ENVIRONMENT:-local}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Адрес обратного прокси, чьему X-Forwarded-For можно верить (docs/SUPPORT.md, шаг 5)
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      # Поддержка пользователей (docs/SUPPORT.md)
+      SUPPORT_ENABLED: ${SUPPORT_ENABLED:-false}
+      SUPPORT_PRODUCT_CODE: ${SUPPORT_PRODUCT_CODE:-STARTER}
+      SUPPORT_PRODUCT_VERSION: ${SUPPORT_PRODUCT_VERSION:-0.1.0}
+      SUPPORT_COMMIT: ${SUPPORT_COMMIT:-}
+      SUPPORT_HUB_URL: ${SUPPORT_HUB_URL:-}
+      SUPPORT_HUB_KEY: ${SUPPORT_HUB_KEY:-}
+      SUPPORT_RATE_LIMIT: ${SUPPORT_RATE_LIMIT:-5}
+      SUPPORT_RATE_WINDOW_SECONDS: ${SUPPORT_RATE_WINDOW_SECONDS:-600}
+      SUPPORT_POLICY_VERSION: ${SUPPORT_POLICY_VERSION:-1.0}
     ports:
       - "8000:8000"
     depends_on:
