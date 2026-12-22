@@ -1,4 +1,9 @@
 """Настройки публичной формы и ограничения на сервере."""
+import logging
+
+import httpx
+
+from app.support.forwarder import HttpForwarder
 from tests.test_support import (  # noqa: F401
     app,
     forwarder,
@@ -28,3 +33,11 @@ def test_options(support_client, forwarder):  # noqa: F811
     forwarder.ticket_id = None
     r = support_client.post("/support/tickets", json=minimal)
     assert r.status_code == 503 and r.json()["code"] == "unconfirmed"
+
+
+def test_hub_address_not_logged(caplog):
+    transport = httpx.MockTransport(lambda _: httpx.Response(202, json={"ticket_id": "T-1"}))
+    with caplog.at_level(logging.INFO):
+        hub = HttpForwarder("https://hub.example/v1/tickets", "synthetic", 1, transport)
+        assert hub.send({"demo": True}) == "T-1"
+    assert "hub.example" not in caplog.text

@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     support_diagnostics: bool = True
     support_warning: str = ""
     support_consent_label: str = "Согласен на обработку данных обращения"
-    support_success: str = "Обращение принято, номер {id}. Ответим на почту."
+    support_success: str = "Обращение принято. Сохраните номер {id}."
     support_require_id: bool = False
     support_enabled: bool = False
     # Код продукта по конвенции студии (UPPER-CASE); версия и commit подставляются при сборке.
