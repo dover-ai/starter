@@ -35,6 +35,13 @@ services:
       SUPPORT_RATE_LIMIT: ${SUPPORT_RATE_LIMIT:-5}
       SUPPORT_RATE_WINDOW_SECONDS: ${SUPPORT_RATE_WINDOW_SECONDS:-600}
       SUPPORT_POLICY_VERSION: ${SUPPORT_POLICY_VERSION:-1.0}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-true}
+      SUPPORT_DIAGNOSTICS: ${SUPPORT_DIAGNOSTICS:-true}
+      SUPPORT_REQUIRE_ID: ${SUPPORT_REQUIRE_ID:-false}
+      # Без значения: берётся из .env, а если там нет — действует умолчание приложения
+      SUPPORT_WARNING:
+      SUPPORT_CONSENT_LABEL:
+      SUPPORT_SUCCESS:
     ports:
       - "8000:8000"
     depends_on:

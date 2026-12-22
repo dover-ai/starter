@@ -19,6 +19,10 @@ class HubUnavailableError(Exception):
     """Хаб не принял обращение: недоступен, ответил ошибкой или не уложился во время."""
 
 
+class HubOfflineError(HubUnavailableError):
+    """Документ точно не принят: нет соединения или воркер отказал в доступе."""
+
+
 class Forwarder(Protocol):
     def send(self, ticket: dict) -> str | None:
         """Передаёт обращение; возвращает номер, присвоенный хабом, если он есть."""
@@ -50,20 +54,32 @@ class HttpForwarder:
 
     def send(self, ticket: dict) -> str | None:
         try:
-            with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
+            with httpx.Client(
+                timeout=self._timeout,
+                transport=self._transport,
+                trust_env=False,
+            ) as client:
                 response = client.post(
                     self._url,
                     json=ticket,
                     headers={"Authorization": f"Bearer {self._key}"},
                 )
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
+            logger.warning("Ошибка поддержки: %s", type(exc).__name__)
+            raise HubOfflineError() from exc
         except httpx.HTTPError as exc:
+            logger.warning("Ошибка поддержки: %s", type(exc).__name__)
             raise HubUnavailableError(type(exc).__name__) from exc
 
-        if response.status_code >= 300:
+        if not 200 <= response.status_code < 300:
+            logger.warning("Ошибка поддержки: HTTP %d", response.status_code)
+            if response.status_code in (401, 403):
+                raise HubOfflineError()
             raise HubUnavailableError(f"хаб ответил {response.status_code}")
 
         try:
-            ticket_id = response.json().get("ticket_id")
+            data = response.json()
+            ticket_id = data.get("ticket_id") if isinstance(data, dict) else None
         except ValueError:
             ticket_id = None
         return ticket_id if isinstance(ticket_id, str) else None

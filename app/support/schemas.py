@@ -113,6 +113,13 @@ class TicketSubmission(BaseModel):
     # Ловушка для ботов: поле скрыто от человека, заполненное — признак автоматической отправки.
     website: str | None = Field(default=None, max_length=200)
 
+    @field_validator("consent_pd", mode="before")
+    @classmethod
+    def _explicit_consent(cls, value):
+        if value is not True:
+            raise ValueError("Требуется явное согласие")
+        return value
+
     @field_validator("page_url")
     @classmethod
     def _strip_page_url(cls, value: str | None) -> str | None:

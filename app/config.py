@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     cors_origins: str = ""
 
     # Поддержка (support-kit, см. docs/SUPPORT.md). Выключена, пока продукт не подключён.
+    support_email: bool = True
+    support_diagnostics: bool = True
+    support_warning: str = ""
+    support_consent_label: str = "Согласен на обработку данных обращения"
+    support_success: str = "Обращение принято, номер {id}. Ответим на почту."
+    support_require_id: bool = False
     support_enabled: bool = False
     # Код продукта по конвенции студии (UPPER-CASE); версия и commit подставляются при сборке.
     support_product_code: str = Field(default="STARTER", pattern=r"^[A-Z][A-Z0-9-]{1,23}$")
