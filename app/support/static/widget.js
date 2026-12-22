@@ -24,6 +24,10 @@
     button: (script && script.dataset.button) || "auto",
   };
 
+  var options = Object.assign({
+    email: true, diagnostics: true, consent: "Согласен на обработку данных обращения",
+    success: "Обращение принято, номер {id}. Ответим на почту."
+  }, /*options*/{});
   var MAX_ERRORS = 20;
   var errors = [];
 
@@ -49,10 +53,10 @@
     if (errors.length > MAX_ERRORS) errors.shift();
   }
 
-  window.addEventListener("error", function (ev) {
+  if (options.diagnostics) window.addEventListener("error", function (ev) {
     remember(ev.message, ev.filename, ev.lineno);
   });
-  window.addEventListener("unhandledrejection", function (ev) {
+  if (options.diagnostics) window.addEventListener("unhandledrejection", function (ev) {
     var r = ev.reason;
     remember(r && r.message ? r.message : String(r), null, null);
   });
@@ -104,7 +108,9 @@
   function build() {
     host = el("div", { "data-dover-support": "" });
     var root = host.attachShadow({ mode: "open" });
-    if ("adoptedStyleSheets" in root && typeof CSSStyleSheet === "function") {
+    if (script && script.dataset.styles) {
+      root.appendChild(el("link", { rel: "stylesheet", href: script.dataset.styles }));
+    } else if ("adoptedStyleSheets" in root && typeof CSSStyleSheet === "function") {
       var sheet = new CSSStyleSheet();
       sheet.replaceSync(CSS);
       root.adoptedStyleSheets = [sheet];
@@ -119,7 +125,7 @@
       root.appendChild(fab);
     }
 
-    panel = el("div", { class: "panel", role: "dialog", "aria-label": "Обращение в поддержку" });
+    panel = el(script && script.dataset.modal ? "dialog" : "div", { class: "panel", role: "dialog", "aria-label": "Обращение в поддержку" });
     panel.hidden = true;
     form = el("form", { novalidate: "" });
 
@@ -131,24 +137,26 @@
       .forEach(function (o) { kind.appendChild(el("option", { value: o[0] }, o[1])); });
     form.appendChild(kind);
 
+    if (options.warning) form.appendChild(el("p", { class: "warning" }, options.warning));
     form.appendChild(el("label", { for: "ds-text" }, "Опишите подробнее"));
     form.appendChild(el("textarea", {
       id: "ds-text", name: "text", maxlength: "5000", required: "",
       placeholder: "Что вы делали и что пошло не так",
     }));
 
-    form.appendChild(el("label", { for: "ds-email" }, "Почта для ответа (необязательно)"));
-    form.appendChild(el("input", {
-      id: "ds-email", name: "email", type: "email", maxlength: "254", autocomplete: "email",
-    }));
-
+    if (options.email) {
+      form.appendChild(el("label", { for: "ds-email" }, "Почта для ответа (необязательно)"));
+      form.appendChild(el("input", {
+        id: "ds-email", name: "email", type: "email", maxlength: "254", autocomplete: "email",
+      }));
+    }
     var trap = el("div", { class: "trap", "aria-hidden": "true" });
     trap.appendChild(el("input", { name: "website", tabindex: "-1", autocomplete: "off" }));
     form.appendChild(trap);
 
     var consent = el("label", { class: "consent" });
     consent.appendChild(el("input", { type: "checkbox", name: "consent_pd", required: "" }));
-    var consentText = el("span", null, "Согласен на обработку данных обращения");
+    var consentText = el("span", null, options.consent);
     if (cfg.policyUrl) {
       consentText.appendChild(document.createTextNode(" по "));
       consentText.appendChild(el("a", {
@@ -173,6 +181,7 @@
     panel.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape") close();
     });
+    panel.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
     panel.appendChild(form);
     root.appendChild(panel);
     document.body.appendChild(host);
@@ -186,11 +195,13 @@
   function open() {
     if (!host) build();
     panel.hidden = false;
+    if (panel.showModal && !panel.open) panel.showModal();
     form.elements.text.focus();
   }
 
   function close() {
     if (!panel) return;
+    if (panel.close) panel.close();
     panel.hidden = true;
     if (fab) fab.focus();
   }
@@ -201,6 +212,7 @@
 
   function onSubmit(ev) {
     ev.preventDefault();
+    if (submitBtn.disabled) return;
     var f = form.elements;
     var text = f.text.value.trim();
     if (!text) { say("Опишите, что случилось.", true); return; }
@@ -209,18 +221,21 @@
     var body = {
       kind_by_user: f.kind_by_user.value,
       text: text,
-      page_url: stripUrl(location.href),
-      locale: (navigator.language || "").slice(0, 16) || null,
-      errors: errors.slice(),
       consent_pd: true,
     };
-    var email = f.email.value.trim();
+    if (options.diagnostics) {
+      body.page_url = stripUrl(location.href);
+      body.locale = (navigator.language || "").slice(0, 16) || null;
+      body.errors = errors.slice();
+    }
+    var email = options.email && f.email.value.trim();
     if (email) body.email = email;
     if (f.website.value) body.website = f.website.value;
 
     submitBtn.disabled = true;
     say("Отправляем…", false);
 
+    var uncertain = "Не удалось подтвердить приём. При повторной отправке может появиться второе обращение.";
     fetch(cfg.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -228,21 +243,27 @@
       body: JSON.stringify(body),
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (res.status === 202) {
+        if (res.status === 202 && (!options.requireId || data.ticket_id)) {
           form.reset();
           say(data.ticket_id
-            ? "Обращение принято, номер " + data.ticket_id + ". Ответим на почту."
+            ? options.success.replace("{id}", data.ticket_id)
             : "Обращение принято. Спасибо!", false);
         } else if (res.status === 422) {
-          say("Проверьте поля: возможно, почта указана с ошибкой.", true);
+          say(!options.email ? "Проверьте поля формы." : "Проверьте поля: возможно, почта указана с ошибкой.", true);
         } else if (res.status === 429) {
           say("Слишком много обращений подряд. Попробуйте позже.", true);
         } else {
-          say("Не удалось отправить. Попробуйте позже.", true);
+          if (res.status === 401 || res.status === 403) {
+            say("Отправка недоступна. Проверьте вход в портал.", true);
+          } else if (data.code === "unavailable") {
+            say("Поддержка временно недоступна. Попробуйте позже.", true);
+          } else {
+            say(uncertain, true);
+          }
         }
       });
     }).catch(function () {
-      say("Нет связи с сервером. Попробуйте позже.", true);
+      say(uncertain, true);
     }).then(function () {
       submitBtn.disabled = false;
     });
@@ -252,6 +273,9 @@
 
   function init() {
     if (cfg.button !== "none") build();
+    document.querySelectorAll("[data-support-open]").forEach(function (button) {
+      button.addEventListener("click", open);
+    });
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
