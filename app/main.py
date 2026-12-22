@@ -19,6 +19,8 @@ logging.basicConfig(
     level=logging.INFO,
     format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}',
 )
+# httpx на уровне INFO пишет полный адрес каждого запроса, в том числе адрес хаба поддержки.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger("app")
 
 

@@ -26,7 +26,7 @@
 
   var options = Object.assign({
     email: true, diagnostics: true, consent: "Согласен на обработку данных обращения",
-    success: "Обращение принято, номер {id}. Ответим на почту."
+    success: "Обращение принято. Сохраните номер {id}."
   }, /*options*/{});
   var MAX_ERRORS = 20;
   var errors = [];
@@ -246,7 +246,7 @@
         if (res.status === 202 && (!options.requireId || data.ticket_id)) {
           form.reset();
           say(data.ticket_id
-            ? options.success.replace("{id}", data.ticket_id)
+            ? options.success.replace("{id}", data.ticket_id) + (email ? " Ответим на почту." : "")
             : "Обращение принято. Спасибо!", false);
         } else if (res.status === 422) {
           say(!options.email ? "Проверьте поля формы." : "Проверьте поля: возможно, почта указана с ошибкой.", true);
